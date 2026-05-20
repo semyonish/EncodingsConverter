@@ -1789,15 +1789,14 @@ class MainWindow(QMainWindow):
 
 
 def _load_app_icon() -> QIcon:
-    """Найти иконку: рядом с .app (PyInstaller datas) либо в исходниках."""
-    candidates = []
-    # PyInstaller bundle (sys._MEIPASS)
+    """Найти иконку: внутри PyInstaller-бандла либо в исходниках."""
+    candidates: list[Path] = []
     if hasattr(sys, "_MEIPASS"):
-        candidates.append(Path(sys._MEIPASS) / "assets" / "icon_512x512.png")
+        candidates.append(Path(sys._MEIPASS) / "assets" / "icon.png")
     here = Path(__file__).resolve().parent.parent
     candidates.extend([
-        here / "assets" / "icon.iconset" / "icon_512x512.png",
-        here / "assets" / "icon_512x512.png",
+        here / "assets" / "icon.png",
+        here / "assets" / "icon.iconset" / "icon_512x512.png",  # на случай локальной разработки
     ])
     for p in candidates:
         if p.exists():

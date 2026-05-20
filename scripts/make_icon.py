@@ -23,39 +23,59 @@ from PySide6.QtGui import (
 from PySide6.QtWidgets import QApplication
 
 
+def _pick_font(size_px: int) -> QFont:
+    """Подбираем красивый системный шрифт с фолбэком."""
+    for family in ("SF Pro Display", "SF Pro Text", "Inter",
+                   "Helvetica Neue", "Helvetica", "Arial"):
+        f = QFont(family)
+        if QFont(family).exactMatch() or family in QFont(family).family():
+            break
+    else:
+        f = QFont()
+    f.setWeight(QFont.Weight.Bold)
+    f.setPixelSize(size_px)
+    f.setHintingPreference(QFont.HintingPreference.PreferFullHinting)
+    return f
+
+
 def draw_icon(size: int) -> QPixmap:
-    """Иконка: бренд «UTF» крупно по центру."""
+    """Иконка: «UTF» по центру с воздухом, на диагональном градиенте."""
     pm = QPixmap(size, size)
     pm.fill(Qt.GlobalColor.transparent)
     p = QPainter(pm)
     p.setRenderHint(QPainter.RenderHint.Antialiasing)
     p.setRenderHint(QPainter.RenderHint.TextAntialiasing)
+    p.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
 
     rect = QRect(0, 0, size, size)
     radius = size * 0.225
 
-    # Двухтоновый градиент: macOS Blue → Indigo
-    grad = QLinearGradient(0, 0, 0, size)
-    grad.setColorAt(0.0, QColor("#0A84FF"))
-    grad.setColorAt(1.0, QColor("#3730A3"))
+    # Диагональный градиент: индиго → ярко-синий (по диагонали)
+    grad = QLinearGradient(0, 0, size, size)
+    grad.setColorAt(0.0, QColor("#6366F1"))   # indigo-500
+    grad.setColorAt(0.55, QColor("#3B82F6"))  # blue-500
+    grad.setColorAt(1.0, QColor("#0EA5E9"))   # sky-500
     path = QPainterPath()
     path.addRoundedRect(rect, radius, radius)
     p.fillPath(path, grad)
 
-    # Лёгкий блик сверху
-    sheen = QLinearGradient(0, 0, 0, size * 0.45)
-    sheen.setColorAt(0.0, QColor(255, 255, 255, 40))
+    # Тонкий верхний блик для объёма
+    sheen = QLinearGradient(0, 0, 0, size * 0.55)
+    sheen.setColorAt(0.0, QColor(255, 255, 255, 50))
     sheen.setColorAt(1.0, QColor(255, 255, 255, 0))
     p.fillPath(path, sheen)
 
-    # Большое белое UTF по центру
-    p.setPen(QColor("#FFFFFF"))
-    f = QFont("Helvetica Neue")
-    f.setWeight(QFont.Weight.Black)
-    f.setPixelSize(int(size * 0.42))
-    # Чуть сжать межсимвольный интервал, чтобы три буквы влезли красиво
-    f.setStretch(95)
+    # Лёгкое нижнее затемнение (vignette) — для глубины
+    dark = QLinearGradient(0, size * 0.6, 0, size)
+    dark.setColorAt(0.0, QColor(0, 0, 0, 0))
+    dark.setColorAt(1.0, QColor(0, 0, 0, 35))
+    p.fillPath(path, dark)
+
+    # «UTF» по центру: меньше размер ⇒ больше воздуха по краям
+    f = _pick_font(int(size * 0.30))
+    f.setLetterSpacing(QFont.SpacingType.PercentageSpacing, 96)
     p.setFont(f)
+    p.setPen(QColor("#FFFFFF"))
     p.drawText(rect, Qt.AlignmentFlag.AlignCenter, "UTF")
 
     p.end()
@@ -123,6 +143,12 @@ def main() -> int:
 
     print("Готовлю .iconset…")
     build_iconset(iconset)
+
+    # Standalone runtime PNG (для setWindowIcon + datas в PyInstaller).
+    # Этот файл коммитится в репозиторий, в отличие от папки iconset/.
+    print("\nСохраняю assets/icon.png (512x512)…")
+    draw_icon(512).save(str(assets / "icon.png"), "PNG")
+    print(f"  png: {assets / 'icon.png'}")
 
     print("\nСоздаю .icns…")
     make_icns(iconset, assets / "icon.icns")

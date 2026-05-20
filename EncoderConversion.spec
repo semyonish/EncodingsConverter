@@ -13,7 +13,7 @@ block_cipher = None
 _PROJECT_ROOT = Path(SPECPATH).resolve()
 _ICON_MAC = str(_PROJECT_ROOT / "assets" / "icon.icns")
 _ICON_WIN = str(_PROJECT_ROOT / "assets" / "icon.ico")
-_ICON_PNG = str(_PROJECT_ROOT / "assets" / "icon.iconset" / "icon_512x512.png")
+_ICON_PNG = str(_PROJECT_ROOT / "assets" / "icon.png")
 
 a = Analysis(
     ["run.py"],
